@@ -17,3 +17,13 @@ All changes below are in the Unity 3D version only.
 - The success debrief shows "Math checks: X of Y solved".
 - Engine in Core/MathCheck.cs (no Unity dependency). Tests: 1,200 generated questions checked
   (3 different options, right answer explained, varied answer position, no banned words).
+
+## 3. Greenhouse crops and Mars soil
+- Click the greenhouse to choose a crop. All three were grown by NASA:
+  lettuce (Veggie, ISS), radish and dwarf wheat (Advanced Plant Habitat, ISS).
+  Lettuce: 10 kg every 6 days, 1.5 L/day (fast, light). Radish: 20 kg every 10 days, 2 L/day.
+  Dwarf wheat: 40 kg every 14 days, 3 L/day (big, slow, thirsty). Changing crop replants from seed.
+- Mars soil holds perchlorate salts (found by NASA's Phoenix lander, 2008). Until the crew rinses
+  it once (10 L of water), every harvest is halved. Moon soil and the Hard-mode outpost start ready.
+- All crop numbers are Simplified (real growing takes about a month). Tests: every crop stays
+  winnable on both sites; rinsed Mars soil gives about twice the food of raw soil.

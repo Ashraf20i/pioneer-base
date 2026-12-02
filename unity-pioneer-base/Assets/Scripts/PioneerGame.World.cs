@@ -650,7 +650,7 @@ public partial class PioneerGame
             {
                 bool br = s.index < st.faults.Count(f => f.type == "greenhouse");
                 m.broken = br; m.on = s.index < ghLit; m.noPower = !m.on && !br && s.index < plan.greenhouse && ghShort;
-                float g = s.index < st.gh.Count ? st.gh[s.index] / (float)V("gh_cycle") : 0f;
+                float g = s.index < st.gh.Count ? st.gh[s.index] / (float)Sim.GhCycle(st) : 0f;
                 foreach (var p in m.plants) p.localScale = Vector3.one * (0.25f + 1.05f * g);
                 m.state = br ? "BROKEN" : m.noPower ? "NO POWER" : m.on ? "growing  " + Mathf.RoundToInt(g * 100) + "%" : "OFF";
             }

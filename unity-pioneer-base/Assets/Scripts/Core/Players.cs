@@ -58,9 +58,9 @@ namespace PioneerBase
             int left = 31 - st.day; double harvest = 0;
             int extra = (buildList ?? new List<string>()).Count(t => t == "greenhouse");
             foreach (var p in st.pending) if (p.type == "greenhouse") extra++;
-            harvest += extra * Math.Floor((left - 1) / V("gh_cycle")) * V("gh_yield");
+            harvest += extra * Math.Floor((left - 1) / Sim.GhCycle(st)) * Sim.GhYield(st);
             for (int i = 0; i < st.gh.Count; i++)
-                harvest += Math.Floor((left + st.gh[i]) / V("gh_cycle")) * V("gh_yield");
+                harvest += Math.Floor((left + st.gh[i]) / Sim.GhCycle(st)) * Sim.GhYield(st);
             harvest *= 0.8;
             Func<double, double> need = f => 7.2 * f * left;
             Func<double, bool> afford = f => st.food + harvest >= need(f);
@@ -84,6 +84,7 @@ namespace PioneerBase
                     else if (!StormToday(st) && !opts.neverClean) plan.activity = "maintenance";
                 }
                 if (!st.emergencyUsed && st.water < 12 && d > 1) plan.emergency = true;
+                if (!st.soilReady && st.mod["greenhouse"] > 0 && st.water >= 25) plan.rinse = true;   // Mars: rinse the soil once
                 if (d == opts.buildDay) plan.build = new List<string>(opts.builds ?? BUILDS[site]);
                 plan.ration = opts.ration ?? RationChoice(st, plan.build);
                 return ChooseSystems(st, plan, site == "mars" ? 5 : 0);

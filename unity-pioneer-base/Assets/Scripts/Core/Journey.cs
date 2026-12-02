@@ -85,6 +85,7 @@ namespace PioneerBase
             st.food = Math.Min(V("food_cap"), j.food + BaseFood);
             st.health = Math.Max(1, Math.Min(V("health_start"), j.health));
             st.crates = j.crates;
+            st.soilReady = true;   // the cargo robots prepared the outpost greenhouse soil before the crew arrived
             return st;
         }
 

@@ -133,6 +133,29 @@ static class Program
         if (!careless.failed) Console.WriteLine("  (info) base after a careless journey: " + (100 * BaseWinRate(careless)).ToString("0.0") + "% completed");
         Check("Tech questions: 13 questions, each with 3 options and a valid answer", Journey.Questions.Count == 13 && Journey.Questions.All(q => q.options.Length == 3 && q.answer >= 0 && q.answer < 3 && q.why.Length > 10), Journey.Questions.Count + " questions");
 
+        // ---------------- Greenhouse crops and Mars soil
+        Console.WriteLine(); Console.WriteLine("Crops and soil");
+        Func<string, string, bool, (double food, double done)> cropRun = (site, crop, rinse) =>
+        {
+            double harvest = 0; int done = 0;
+            for (int seed = 1; seed <= 100; seed++)
+            {
+                var st = Sim.NewGame(site, seed); var bot = Players.Expert();
+                while (!st.over) { var p = bot(st); p.crop = crop; if (!rinse) p.rinse = false; var r = Sim.RunDay(st, p); harvest += r.harvest; }
+                if (st.ending.type == "success") done++;
+            }
+            return (harvest / 100, done / 100.0);
+        };
+        foreach (var site in new[] { "moon", "mars" })
+            foreach (var crop in Sim.CROPS)
+            {
+                var r = cropRun(site, crop, true);
+                Console.WriteLine("  " + site + " " + crop + ": harvest " + r.food.ToString("0") + " kg, completed " + (100 * r.done).ToString("0") + "%");
+                Check(site + " " + crop + ": a good player still completes (at least 80%)", r.done >= 0.8, (100 * r.done).ToString("0") + "%");
+            }
+        var rinsed = cropRun("mars", "radish", true); var raw = cropRun("mars", "radish", false);
+        Check("Mars: rinsed soil gives bigger harvests than raw soil", rinsed.food > raw.food * 1.5, rinsed.food.ToString("0") + " kg vs " + raw.food.ToString("0") + " kg");
+
         // ---------------- "Do the math!" questions built from live base numbers
         Console.WriteLine(); Console.WriteLine("Do the math (MathCheck)");
         int mAsked = 0, mBad = 0; var posCount = new int[3]; var topics = new HashSet<string>(); string firstBad = null;

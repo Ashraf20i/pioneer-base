@@ -27,7 +27,8 @@ namespace PioneerBase
 
     public class Plan
     {
-        public bool oxygen = true, lab = true, repair, emergency;
+        public bool oxygen = true, lab = true, repair, emergency, rinse;
+        public string crop;   // null = keep the current crop
         public int greenhouse, drill;
         public string activity = "science", ration = "full";
         public List<string> build = new List<string>();
@@ -75,7 +76,8 @@ namespace PioneerBase
         public int faultDay; public double faultRoll, emerg, emergPick;
         public List<Fault> faults = new List<Fault>(), faultLog = new List<Fault>();
         public bool emergencyUsed; public int emergencyDay, repairs;
-        public int mathAsked, mathRight;   // "Do the math!" questions (MathCheck)
+        public int mathAsked, mathRight;   
+        public string crop = "radish"; public bool soilReady;   // greenhouse crop; Mars soil rinsed of perchlorates   // "Do the math!" questions (MathCheck)
         public List<HistoryEntry> history = new List<HistoryEntry>();
         public List<BuildRec> builds = new List<BuildRec>();
         public Dictionary<string, int> first = new Dictionary<string, int>();
@@ -116,6 +118,7 @@ namespace PioneerBase
         public int litGh;
         public Dictionary<string, int> broken;
         public Env env;
+        public bool rinsed, replanted;
         public bool emergency, cleaned, noWater, sheltered, o2Short, waterEmpty, foodEmpty, habOn, labOn, oxOn, repairedByCrew;
         public string emergencyDamage, faultNew, repaired, activity, ration;
     }
@@ -142,6 +145,12 @@ namespace PioneerBase
             { "greenhouse", new[] { "gh_cost", "gh_max", "Greenhouse" } },
             { "drill", new[] { "drill_cost", "drill_max", "Ice drill" } },
             { "shield", new[] { "shield_cost", "shield_max", "Shield layer" } } };
+        // Greenhouse crops (NASA grew lettuce in Veggie and radishes and dwarf wheat in the Advanced Plant Habitat).
+        public static readonly string[] CROPS = { "lettuce", "radish", "wheat" };
+        static string CropKey(GameState st, string what) => st.crop == "radish" || st.crop == null ? "gh_" + what : st.crop + "_" + what;
+        public static double GhCycle(GameState st) => V(CropKey(st, "cycle"));
+        public static double GhWater(GameState st) => V(CropKey(st, "water"));
+        public static double GhYield(GameState st) => V(CropKey(st, "yield")) * (st.soilReady ? 1 : V("raw_soil_yield"));
         public static readonly string[] TYPES = { "solar", "battery", "reactor", "greenhouse", "drill", "shield" };
 
         static double Clamp(double x, double lo, double hi) { return Math.Max(lo, Math.Min(hi, x)); }
@@ -184,6 +193,7 @@ namespace PioneerBase
             st.health = V("health_start");
             st.mod["solar"] = site == "moon" ? 2 : 4; st.mod["battery"] = 1; st.mod["reactor"] = 0;
             st.mod["shield"] = 0; st.mod["greenhouse"] = 0; st.mod["drill"] = 0;
+            st.soilReady = site != "mars";   // Mars soil holds perchlorates (NASA Phoenix): rinse it before planting
             return st;
         }
 
@@ -240,7 +250,8 @@ namespace PioneerBase
                 drill = Math.Max(0, Math.Min(plan.drill, st.mod["drill"])),
                 activity = plan.activity ?? "science", ration = plan.ration ?? "full",
                 build = new List<string>(plan.build ?? new List<string>()),
-                repair = plan.repair, emergency = plan.emergency };
+                repair = plan.repair, emergency = plan.emergency, rinse = plan.rinse, crop = plan.crop };
+            if (p.crop != null && Array.IndexOf(CROPS, p.crop) < 0) p.crop = null;
             if (p.activity != "science" && p.activity != "maintenance" && p.activity != "shelter") p.activity = "science";
             if (p.ration != "full" && p.ration != "lean" && p.ration != "half") p.ration = "full";
             return p;
@@ -320,6 +331,14 @@ namespace PioneerBase
             {
                 st.crates -= (int)V("repair_crates"); rec.repaired = Fix(st, d); st.repairs++;
             }
+            if (plan.crop != null && plan.crop != st.crop)
+            {   // replanting starts every greenhouse from seed
+                st.crop = plan.crop; for (int i = 0; i < st.gh.Count; i++) st.gh[i] = 0; rec.replanted = true;
+            }
+            if (plan.rinse && !st.soilReady && st.water >= V("rinse_water"))
+            {
+                st.water -= V("rinse_water"); st.soilReady = true; rec.rinsed = true;
+            }
             var broken = new Dictionary<string, int> { { "oxygen", 0 }, { "lab", 0 }, { "drill", 0 }, { "greenhouse", 0 } };
             foreach (var f in st.faults) broken[f.type]++;
             rec.broken = broken;
@@ -382,7 +401,7 @@ namespace PioneerBase
             {
                 if (l.id == "greenhouse")
                 {
-                    if (water >= V("gh_water")) { water -= V("gh_water"); litGh.Add(l.idx); }
+                    if (water >= GhWater(st)) { water -= GhWater(st); litGh.Add(l.idx); }
                     else rec.idle.Add("greenhouse");
                 }
             }
@@ -410,14 +429,14 @@ namespace PioneerBase
             foreach (int idx in litGh)
             {
                 st.gh[idx] = st.gh[idx] + 1;
-                if (st.gh[idx] >= V("gh_cycle")) { st.gh[idx] = 0; food += V("gh_yield"); rec.harvest += V("gh_yield"); }
+                if (st.gh[idx] >= GhCycle(st)) { st.gh[idx] = 0; food += GhYield(st); rec.harvest += GhYield(st); }
             }
             food = Math.Min(food, V("food_cap"));
             double foodNeed = 4 * V("food_person") * RationFactor(plan.ration);
             bool foodEmpty = false;
             if (food >= foodNeed) food -= foodNeed; else { food = 0; foodEmpty = true; }
             rec.litGh = litGh.Count; rec.foodNeed = foodNeed; rec.o2prod = o2prod; rec.o2need = o2need;
-            rec.waterNetPlan = (Has(loads, "drill") * V("drill_out")) - crewUse - (oxOn && site == "moon" ? V("o2p_water_moon") : 0) - litGh.Count * V("gh_water");
+            rec.waterNetPlan = (Has(loads, "drill") * V("drill_out")) - crewUse - (oxOn && site == "moon" ? V("o2p_water_moon") : 0) - litGh.Count * GhWater(st);
 
             // 6. radiation
             double bas = site == "moon" ? V("dose_moon") : V("dose_mars");
@@ -505,7 +524,7 @@ namespace PioneerBase
             var plan = NormalizePlan(c, planIn);
             double bO2 = c.o2, bWater = c.water, bFood = c.food, bBat = c.battery;
             var rec = RunDay(c, plan, true);
-            double foodAvgGrow = rec.litGh * V("gh_yield") / V("gh_cycle");
+            double foodAvgGrow = rec.litGh * GhYield(c) / GhCycle(c);
             double netFood = -rec.foodNeed + foodAvgGrow;
             double netBat = c.battery - bBat;
             double o2net = rec.o2prod - rec.o2need;

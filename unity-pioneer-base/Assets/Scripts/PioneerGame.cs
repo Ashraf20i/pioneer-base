@@ -231,7 +231,9 @@ public partial class PioneerGame : MonoBehaviour
 
     void AfterRun(DayRecord rec)
     {
-        plan.build.Clear(); plan.repair = false; plan.emergency = false;
+        plan.build.Clear(); plan.repair = false; plan.emergency = false; plan.rinse = false; plan.crop = null;
+        if (rec.rinsed) PipSay("Soil rinsed. The perchlorate salts are washed out, so the plants can grow at full speed.", 0);
+        if (rec.replanted) PipSay("New seeds planted: " + CropName(st.crop) + ". The greenhouses start again from seed.", 0);
         foreach (var a in rec.activated)
         {   // newly finished modules start switched on
             if (a == "greenhouse") plan.greenhouse = st.mod["greenhouse"];
@@ -401,8 +403,10 @@ public partial class PioneerGame : MonoBehaviour
                 body = "Earns " + Fmt(V("lab_science")) + " science points on a Science day. Uses " + Fmt(V("lab_power")) + " energy.\nIt is the first system to switch off when power is short.\nScience so far: " + Fmt(st.science) + " (3 stars need " + Fmt(V("star3_science")) + ").\nState: " + labMod.state;
                 action = plan.lab ? "Switch OFF" : "Switch ON"; break;
             case "greenhouse":
-                body = "Each greenhouse uses " + Fmt(V("gh_power")) + " energy and " + Fmt(V("gh_water")) + " L of water a day, and gives " + Fmt(V("gh_yield")) + " kg of food every " + Fmt(V("gh_cycle")) + " days.\nReal life is slower: lettuce on the space station takes about a month.\nRunning: " + plan.greenhouse + " of " + st.mod["greenhouse"];
-                action = "Change how many run"; break;
+                body = "Crop: " + CropName(plan.crop ?? st.crop) + ". Each greenhouse uses " + Fmt(V("gh_power")) + " energy and " + Fmt(Sim.GhWater(st)) + " L of water a day, and gives " + Fmt(Sim.GhYield(st)) + " kg of food every " + Fmt(Sim.GhCycle(st)) + " days.\n"
+                    + (st.soilReady ? "Real life is slower: lettuce on the space station takes about a month." : "Mars soil holds perchlorate salts (found by NASA's Phoenix lander). Rinse it first, or harvests are halved.")
+                    + "\nRunning: " + plan.greenhouse + " of " + st.mod["greenhouse"];
+                action = "Choose crops"; break;
             case "drill":
                 body = "Melts buried ice into water: " + Fmt(V("drill_out")) + " L a day for " + Fmt(V("drill_power")) + " energy.\nThe crew uses " + Fmt(V("crew_water")) + " L a day before recycling.\nRunning: " + plan.drill + " of " + st.mod["drill"];
                 action = "Change how many run"; break;
@@ -433,8 +437,7 @@ public partial class PioneerGame : MonoBehaviour
             case "oxygen": plan.oxygen = !plan.oxygen; Toggle(oxyMod, plan.oxygen ? "ON" : "OFF", plan.oxygen); break;
             case "lab": plan.lab = !plan.lab; Toggle(labMod, plan.lab ? "ON" : "OFF", plan.lab); break;
             case "greenhouse":
-                if (st.mod["greenhouse"] == 0) break;
-                plan.greenhouse = (plan.greenhouse + 1) % (st.mod["greenhouse"] + 1); Toggle(SysMod("greenhouse"), plan.greenhouse + " RUNNING", plan.greenhouse > 0); break;
+                ShowGarden(); break;
             case "drill":
                 if (st.mod["drill"] == 0) break;
                 plan.drill = (plan.drill + 1) % (st.mod["drill"] + 1); Toggle(SysMod("drill"), plan.drill + " RUNNING", plan.drill > 0); break;
@@ -481,6 +484,33 @@ public partial class PioneerGame : MonoBehaviour
         var i = Sim.GetTypeInfo(type);
         return st.crates - QueuedCost() - (plan.repair ? 1 : 0) >= i.cost && Sim.Owned(st, type) + QueuedCount(type) < i.max;
     }
+    // ------------------------------------------------------------------ greenhouse: crops and Mars soil
+    static string CropName(string c) => c == "lettuce" ? "lettuce" : c == "wheat" ? "dwarf wheat" : "radish";
+    void ShowGarden()
+    {
+        string cur = plan.crop ?? st.crop;
+        var list = new List<Btn>();
+        foreach (var c in Sim.CROPS)
+        {
+            var crop = c; string key = c == "radish" ? "gh" : c;
+            string info = CropName(c) + ": " + Fmt(V(key + "_yield")) + " kg every " + Fmt(V(key + "_cycle")) + " days, " + Fmt(V(key + "_water")) + " L/day";
+            list.Add(new Btn { label = (crop == cur ? "> " : "") + info, close = false, primary = crop == cur,
+                act = () => { plan.crop = crop == st.crop ? null : crop; Sfx("on"); Refresh(); ShowGarden(); } });
+        }
+        if (!st.soilReady)
+            list.Add(new Btn { label = plan.rinse ? "Rinse the soil: PLANNED (" + Fmt(V("rinse_water")) + " L water)" : "Rinse the soil (" + Fmt(V("rinse_water")) + " L water, once)", enabled = plan.rinse || st.water >= V("rinse_water"), close = false,
+                act = () => { plan.rinse = !plan.rinse; Sfx("on"); Refresh(); ShowGarden(); } });
+        if (st.mod["greenhouse"] > 0)
+            list.Add(new Btn { label = "Greenhouses running: " + plan.greenhouse + " of " + st.mod["greenhouse"], close = false,
+                act = () => { plan.greenhouse = (plan.greenhouse + 1) % (st.mod["greenhouse"] + 1); Toggle(SysMod("greenhouse"), plan.greenhouse + " RUNNING", plan.greenhouse > 0); ShowGarden(); } });
+        list.Add(new Btn { label = "DONE" });
+        string body = "NASA grew lettuce on the space station (Veggie), and radishes and dwarf wheat in the Advanced Plant Habitat. Here, growing times are shorter.\n"
+            + "Fast crops feed you sooner. Big crops give more, but later. Changing crop replants every greenhouse from seed."
+            + (st.soilReady ? "" : "\nMars soil holds perchlorate salts (NASA Phoenix, 2008). They harm plants: rinse the soil once, or every harvest is halved.")
+            + (st.mod["greenhouse"] == 0 ? "\nBuild a greenhouse at the Supply Depot to start growing." : "");
+        ShowModal("Greenhouse", body, list, 17, "CROPS  ·  NOW GROWING: " + CropName(st.crop).ToUpper(), true, "SIMPLIFIED GAME VALUES  ·  NASA VEGGIE, ADVANCED PLANT HABITAT, PHOENIX", UiGood);
+    }
+
     void ShowBuild()
     {
         var list = new List<Btn>();
