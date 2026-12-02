@@ -204,6 +204,29 @@ public partial class PioneerGame : MonoBehaviour
         MorningBrief();
         var card = GameData.Cards.FirstOrDefault(c => c.afterDay == rec.day);
         if (card != null) ShowCard(card);
+        else if (MathCheck.AskToday(st) && !video) AskMath();
+    }
+
+    // "Do the math!": PIP asks a question built from the live base numbers. Right = small science bonus.
+    void AskMath()
+    {
+        var q = MathCheck.For(st);
+        var list = new List<Btn>();
+        for (int i = 0; i < q.options.Length; i++) { int k = i; list.Add(new Btn { label = q.options[i], close = false, act = () => AnswerMath(q, k) }); }
+        ShowModal("PIP asks: do the math!", q.text, list, 21, q.topic, true, "REWARD  ·  +" + Fmt(MathCheck.Bonus) + " SCIENCE POINTS  ·  NO PENALTY IF WRONG", UiAmber);
+        Sfx("on");
+        if (shots) StartCoroutine(AutoMath(q));
+    }
+    IEnumerator AutoMath(TechQuestion q) { yield return Frames(12); AnswerMath(q, q.answer); yield return Frames(12); DismissModal(); }
+    void AnswerMath(TechQuestion q, int choice)
+    {
+        bool right = choice == q.answer; st.mathAsked++;
+        if (right) { st.mathRight++; st.science += MathCheck.Bonus; Flash(C(0.3f, 1f, 0.5f, 0.3f), 0.6f); Sfx("good"); }
+        else Sfx("off");
+        string gain = right ? "+" + Fmt(MathCheck.Bonus) + " science points" : "No bonus this time. Try the next one!";
+        ShowModal("Answer: " + q.options[q.answer], q.why + "\n\n" + gain, new List<Btn> { new Btn { label = "CONTINUE" } }, 19,
+            (right ? "CORRECT" : "NOT QUITE") + "  ·  " + q.topic, false, "MATH CHECKS SOLVED  ·  " + st.mathRight + " OF " + st.mathAsked, right ? UiGood : UiAmber);
+        Refresh();
     }
 
     void AfterRun(DayRecord rec)

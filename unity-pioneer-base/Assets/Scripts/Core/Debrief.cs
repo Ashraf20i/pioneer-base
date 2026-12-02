@@ -201,7 +201,7 @@ namespace PioneerBase
             var first = st.history.FirstOrDefault(h => h.solarStorm);
             steps.Add(new Step { day = first != null ? first.day : 7,
                 text = "Radiation: " + Plural(st.mod["shield"], "shield layer") + ", " + (storms > 0 ? "sheltered in " + st.counts["stormSheltered"] + " of " + storms + " storm(s)" : "no storms hit") + ". Total dose: " + F(R1(st.dose)) + " mSv of " + F(V("dose_limit")) + "." });
-            steps.Add(new Step { day = st.ending.day, text = "All four astronauts finished the mission. Science: " + F(st.science) + ". Health: " + Sim.RoundJs(st.health) + "." });
+            steps.Add(new Step { day = st.ending.day, text = "All four astronauts finished the mission. Science: " + F(st.science) + ". Health: " + Sim.RoundJs(st.health) + "." + (st.mathAsked > 0 ? " Math checks: " + st.mathRight + " of " + st.mathAsked + " solved." : "") });
             return steps;
         }
 

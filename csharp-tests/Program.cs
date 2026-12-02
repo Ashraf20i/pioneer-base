@@ -133,6 +133,32 @@ static class Program
         if (!careless.failed) Console.WriteLine("  (info) base after a careless journey: " + (100 * BaseWinRate(careless)).ToString("0.0") + "% completed");
         Check("Tech questions: 13 questions, each with 3 options and a valid answer", Journey.Questions.Count == 13 && Journey.Questions.All(q => q.options.Length == 3 && q.answer >= 0 && q.answer < 3 && q.why.Length > 10), Journey.Questions.Count + " questions");
 
+        // ---------------- "Do the math!" questions built from live base numbers
+        Console.WriteLine(); Console.WriteLine("Do the math (MathCheck)");
+        int mAsked = 0, mBad = 0; var posCount = new int[3]; var topics = new HashSet<string>(); string firstBad = null;
+        foreach (var site in new[] { "moon", "mars" })
+            for (int seed = 1; seed <= 60; seed++)
+            {
+                var st = Sim.NewGame(site, seed); var bot = Players.Expert();
+                while (!st.over)
+                {
+                    if (MathCheck.AskToday(st))
+                    {
+                        var q = MathCheck.For(st); mAsked++; posCount[q.answer]++; topics.Add(site + ":" + q.topic);
+                        if (Environment.GetEnvironmentVariable("PB_SAMPLE") == "1" && seed == 1) Console.WriteLine("    [" + site + " d" + st.day + "] " + q.text + " => " + string.Join(" | ", q.options) + " (ok: " + q.answer + ") WHY: " + q.why);
+                        string all = q.text + " " + q.why + " " + string.Join(" ", q.options);
+                        bool ok = q.options.Length == 3 && q.answer >= 0 && q.answer < 3 && q.options.Distinct().Count() == 3
+                            && !all.Contains("NaN") && !all.Contains("Infinity") && !all.Contains("-") && q.text.Length <= 170
+                            && q.why.Contains(q.options[q.answer].Split(' ')[0]) && !all.ToLower().Contains("die") && !all.ToLower().Contains("dead");
+                        if (!ok) { mBad++; firstBad = firstBad ?? (site + " day " + st.day + ": " + q.text + " | " + string.Join(" / ", q.options)); }
+                    }
+                    Sim.RunDay(st, bot(st));
+                }
+            }
+        Check("Math checks: every question has 3 different options and a right answer explained", mBad == 0, mAsked + " questions, " + mBad + " bad" + (firstBad != null ? " e.g. " + firstBad : ""));
+        Check("Math checks: the right answer is not always in the same place", posCount.Min() > mAsked / 5, string.Join("/", posCount));
+        Check("Math checks: all question kinds appear on both sites", topics.Count >= 13, topics.Count + " site/topic pairs");
+
         Console.WriteLine(failures > 0 ? "\n" + failures + " check(s) FAILED" : "\nAll checks passed");
         return failures > 0 ? 1 : 0;
     }

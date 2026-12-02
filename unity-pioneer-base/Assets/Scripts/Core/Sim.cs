@@ -75,6 +75,7 @@ namespace PioneerBase
         public int faultDay; public double faultRoll, emerg, emergPick;
         public List<Fault> faults = new List<Fault>(), faultLog = new List<Fault>();
         public bool emergencyUsed; public int emergencyDay, repairs;
+        public int mathAsked, mathRight;   // "Do the math!" questions (MathCheck)
         public List<HistoryEntry> history = new List<HistoryEntry>();
         public List<BuildRec> builds = new List<BuildRec>();
         public Dictionary<string, int> first = new Dictionary<string, int>();

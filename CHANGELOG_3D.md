@@ -7,3 +7,13 @@ All changes below are in the Unity 3D version only.
 - Mars surface dose corrected from 0.67 to **0.64 mSv/day** (dose equivalent measured by
   Curiosity RAD, Hassler et al. 2014, Science 343). Updated in GameData.cs, the radiation
   tech question and the loading tip. The frozen web version still shows 0.67.
+
+## 2. "Do the math!" (PIP asks)
+- Every 3 days (days 2, 5, 8 ... 29) PIP asks one short question built from the base's own
+  numbers: food days, crew oxygen (Real 0.84 kg), water lost after recycling, harvest per day,
+  solar output, radiation ahead, and energy for the Moon night.
+- One step of arithmetic, round numbers, 3 choices. Right answer: +2 science points.
+  Wrong answer: no penalty, PIP explains the calculation.
+- The success debrief shows "Math checks: X of Y solved".
+- Engine in Core/MathCheck.cs (no Unity dependency). Tests: 1,200 generated questions checked
+  (3 different options, right answer explained, varied answer position, no banned words).
