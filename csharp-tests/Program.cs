@@ -156,6 +156,20 @@ static class Program
         var rinsed = cropRun("mars", "radish", true); var raw = cropRun("mars", "radish", false);
         Check("Mars: rinsed soil gives bigger harvests than raw soil", rinsed.food > raw.food * 1.5, rinsed.food.ToString("0") + " kg vs " + raw.food.ToString("0") + " kg");
 
+        // ---------------- Fuel to water: a balanced mix lowers the accident risk
+        Func<bool, int> damages = safe =>
+        {
+            int n = 0;
+            for (int seed = 1; seed <= 400; seed++)
+            {
+                var st = Sim.NewGame("mars", seed); var p = Players.Expert()(st); p.emergency = true; p.safeMix = safe;
+                if (Sim.RunDay(st, p).emergencyDamage != null) n++;
+            }
+            return n;
+        };
+        int dSafe = damages(true), dRaw = damages(false);
+        Check("Fuel to water: a balanced mix breaks modules less often", dSafe < dRaw && dSafe <= 40, dSafe + " vs " + dRaw + " of 400");
+
         // ---------------- "Do the math!" questions built from live base numbers
         Console.WriteLine(); Console.WriteLine("Do the math (MathCheck)");
         int mAsked = 0, mBad = 0; var posCount = new int[3]; var topics = new HashSet<string>(); string firstBad = null;

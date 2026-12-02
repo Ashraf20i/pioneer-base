@@ -231,7 +231,7 @@ public partial class PioneerGame : MonoBehaviour
 
     void AfterRun(DayRecord rec)
     {
-        plan.build.Clear(); plan.repair = false; plan.emergency = false; plan.rinse = false; plan.crop = null;
+        plan.build.Clear(); plan.repair = false; plan.emergency = false; plan.rinse = false; plan.crop = null; plan.safeMix = false;
         if (rec.rinsed) PipSay("Soil rinsed. The perchlorate salts are washed out, so the plants can grow at full speed.", 0);
         if (rec.replanted) PipSay("New seeds planted: " + CropName(st.crop) + ". The greenhouses start again from seed.", 0);
         foreach (var a in rec.activated)
@@ -445,7 +445,8 @@ public partial class PioneerGame : MonoBehaviour
             case "depot": ShowBuild(); break;
             case "lander":
                 if (st.emergencyUsed) { PipSay("The fuel reserve is already used.", 1); break; }
-                plan.emergency = !plan.emergency; Toggle(landerMod, plan.emergency ? "EMERGENCY ARMED" : "CANCELLED", plan.emergency); break;
+                if (plan.emergency) { plan.emergency = false; plan.safeMix = false; Toggle(landerMod, "CANCELLED", false); break; }
+                ShowMixPuzzle(); break;
             case "solar":
                 if (site == "mars") { plan.activity = plan.activity == "maintenance" ? "science" : "maintenance"; Toggle(solarMod, plan.activity == "maintenance" ? "CLEANING TODAY" : "NO CLEANING", plan.activity == "maintenance"); }
                 else PipSay("These arrays make " + Fmt(pv.rec.solar) + " energy today. During the lunar night they make nothing.", 0);
@@ -509,6 +510,33 @@ public partial class PioneerGame : MonoBehaviour
             + (st.soilReady ? "" : "\nMars soil holds perchlorate salts (NASA Phoenix, 2008). They harm plants: rinse the soil once, or every harvest is halved.")
             + (st.mod["greenhouse"] == 0 ? "\nBuild a greenhouse at the Supply Depot to start growing." : "");
         ShowModal("Greenhouse", body, list, 17, "CROPS  ·  NOW GROWING: " + CropName(st.crop).ToUpper(), true, "SIMPLIFIED GAME VALUES  ·  NASA VEGGIE, ADVANCED PLANT HABITAT, PHOENIX", UiGood);
+    }
+
+    // ------------------------------------------------------------------ fuel to water: balance the reaction
+    void ShowMixPuzzle()
+    {
+        int h2 = 2 * (1 + (st.day + seed) % 4);   // 2, 4, 6 or 8 units of hydrogen
+        var opts = new[] { h2 / 2, h2, 2 * h2 }; int shift = (st.day + seed) % 3;
+        var list = new List<Btn>();
+        for (int i = 0; i < 3; i++) { int v = opts[(i + shift) % 3]; list.Add(new Btn { label = v + " units of oxygen (O2)", close = false, act = () => MixAnswer(h2, v) }); }
+        list.Add(new Btn { label = "NOT NOW", act = () => Refresh() });
+        ShowModal("Fuel to water: balance the mix", "The lander tank gives " + h2 + " units of hydrogen (H2). They burn with oxygen to make water:\n\n      2 H2  +  O2   ->   2 H2O\n\nHow many units of oxygen make a perfect mix?",
+            list, 20, "CHEMISTRY  ·  ONE-TIME EMERGENCY  ·  " + Fmt(V("emerg_water")) + " L OF WATER", true,
+            "BALANCED MIX: ACCIDENT RISK " + Mathf.RoundToInt((float)V("emerg_risk_safe") * 100) + "%  ·  UNBALANCED: " + Mathf.RoundToInt((float)V("emerg_risk") * 100) + "%", UiAmber);
+        Sfx("on");
+    }
+    void MixAnswer(int h2, int o2)
+    {
+        bool right = o2 * 2 == h2;
+        plan.emergency = true; plan.safeMix = right; Toggle(landerMod, "EMERGENCY ARMED", true);
+        if (right) { Flash(C(0.3f, 1f, 0.5f, 0.3f), 0.6f); Sfx("good"); } else Sfx("off");
+        string why = "Every 2 H2 need 1 O2. So " + h2 + " units of hydrogen need " + (h2 / 2) + " units of oxygen.\n"
+            + (right ? "Perfect balance: nothing is left over, so the risk drops to " + Mathf.RoundToInt((float)V("emerg_risk_safe") * 100) + "%."
+                     : "With " + o2 + " units the mix is off balance. Leftover gas makes the reaction less safe: the risk stays at " + Mathf.RoundToInt((float)V("emerg_risk") * 100) + "%.")
+            + "\n\nFun fact: NASA's MOXIE experiment on the Perseverance rover made oxygen from the Martian air (2021 to 2023).";
+        ShowModal(right ? "Balanced!" : "Not balanced", why + "\n\nThe water is made when you end the " + dayWord + ".", new List<Btn> { new Btn { label = "CONTINUE" } }, 19,
+            (right ? "CORRECT" : "NOT QUITE") + "  ·  CHEMISTRY", false, "EMERGENCY ARMED  ·  " + Fmt(V("emerg_water")) + " L OF WATER", right ? UiGood : UiAmber);
+        Refresh();
     }
 
     void ShowBuild()

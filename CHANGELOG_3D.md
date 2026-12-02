@@ -27,3 +27,10 @@ All changes below are in the Unity 3D version only.
   it once (10 L of water), every harvest is halved. Moon soil and the Hard-mode outpost start ready.
 - All crop numbers are Simplified (real growing takes about a month). Tests: every crop stays
   winnable on both sites; rinsed Mars soil gives about twice the food of raw soil.
+
+## 4. Fuel to water: balance the reaction
+- Arming the one-time emergency at the lander now opens a chemistry puzzle:
+  2 H2 + O2 -> 2 H2O. The tank gives 2, 4, 6 or 8 units of hydrogen; the player picks the oxygen.
+- Balanced mix: accident risk 5%. Unbalanced: 20% (as before). The water is made either way.
+- The answer screen adds a NASA fact: MOXIE on Perseverance made oxygen from Martian air (2021-2023).
+- Test: over 400 games, a balanced mix breaks a module 18 times vs 80 unbalanced.

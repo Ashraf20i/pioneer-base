@@ -27,7 +27,7 @@ namespace PioneerBase
 
     public class Plan
     {
-        public bool oxygen = true, lab = true, repair, emergency, rinse;
+        public bool oxygen = true, lab = true, repair, emergency, rinse, safeMix;   // safeMix: the fuel-to-water mix was balanced
         public string crop;   // null = keep the current crop
         public int greenhouse, drill;
         public string activity = "science", ration = "full";
@@ -250,7 +250,7 @@ namespace PioneerBase
                 drill = Math.Max(0, Math.Min(plan.drill, st.mod["drill"])),
                 activity = plan.activity ?? "science", ration = plan.ration ?? "full",
                 build = new List<string>(plan.build ?? new List<string>()),
-                repair = plan.repair, emergency = plan.emergency, rinse = plan.rinse, crop = plan.crop };
+                repair = plan.repair, emergency = plan.emergency, rinse = plan.rinse, crop = plan.crop, safeMix = plan.safeMix };
             if (p.crop != null && Array.IndexOf(CROPS, p.crop) < 0) p.crop = null;
             if (p.activity != "science" && p.activity != "maintenance" && p.activity != "shelter") p.activity = "science";
             if (p.ration != "full" && p.ration != "lean" && p.ration != "half") p.ration = "full";
@@ -324,7 +324,7 @@ namespace PioneerBase
                 st.emergencyUsed = true; st.emergencyDay = d;
                 st.water = Math.Min(V("water_cap"), st.water + V("emerg_water"));
                 rec.emergency = true; Note(st, "emergency", d);
-                if (!preview && st.emerg < V("emerg_risk")) rec.emergencyDamage = AddFault(st, st.emergPick, d, "emergency");
+                if (!preview && st.emerg < (plan.safeMix ? V("emerg_risk_safe") : V("emerg_risk"))) rec.emergencyDamage = AddFault(st, st.emergPick, d, "emergency");
             }
             if (!preview && d == st.faultDay) rec.faultNew = AddFault(st, st.faultRoll, d, "wear");
             if (plan.repair && st.faults.Count > 0 && st.crates >= V("repair_crates"))

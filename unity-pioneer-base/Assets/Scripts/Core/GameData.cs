@@ -119,6 +119,7 @@ namespace PioneerBase
             new DataRow("repair_days","Faults and emergency","Repair without crates",3,"Maintenance days","Simplified"),
             new DataRow("emerg_water","Faults and emergency","Rocket fuel to water",40,"L","Simplified"),
             new DataRow("emerg_risk","Faults and emergency","Emergency accident chance",0.2,"fraction","Simplified"),
+            new DataRow("emerg_risk_safe","Faults and emergency","Accident chance with a balanced mix",0.05,"fraction","Simplified"),
             // Stars
             new DataRow("star2_science","Stars","Two stars: science",30,"points","Simplified"),
             new DataRow("star3_science","Stars","Three stars: science",45,"points","Simplified"),
