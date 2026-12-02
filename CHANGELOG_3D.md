@@ -50,3 +50,12 @@ All changes below are in the Unity 3D version only.
   evacuated as designed, Hard-mode journey arrived with 10/10 challenges solved. 55 screenshots, 0 errors.
 - WebGL build: succeeded (Builds/WebGL, not published). play3d/ on main is unchanged.
 - Known minor point: in a very narrow 4:3 window, the 5th title button touches the footer text.
+
+## 6. Cold Mars nights (Hard mode journey)
+- Mars nights fall to about -70 C. At camp, the cabin heater needs 10% of the battery that is LEFT.
+  Drive the battery empty and the night is cold: the crew loses 6 health.
+- The HUD range now shows the distance before the 10% night reserve; PIP warns at 18%.
+- First warm night: PIP explains that Curiosity and Perseverance stay warm with heat from their
+  MMRTG nuclear power source.
+- Range on a full battery raised from 10.5 to 11.5 km so a careful driver keeps the same journey
+  length (5 sols). Tests: same balance as before; driving empty gives 4 cold nights, careful gives 0.

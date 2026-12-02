@@ -13,7 +13,7 @@ using PioneerBase;
 
 public partial class PioneerGame
 {
-    bool journey, hardMode, campBusy, tipLow, tipEmpty, tipSand, autoDrive;
+    bool journey, hardMode, campBusy, tipLow, tipEmpty, tipSand, autoDrive, heatTold;
     JourneyState js;
     Transform rover, roverPanel; readonly List<Transform> wheels = new List<Transform>(); Light roverLamp;
     Vector3 roverPos; float roverYaw, roverSpeed, drivenToday, hudT, wreckSmokeT;
@@ -161,7 +161,7 @@ public partial class PioneerGame
         seed = (int)(DateTime.Now.Ticks % 100000) + 1;
         js = new JourneyState(); st = null; plan = null; pv = null; hardMode = true;
         ClearFx(); bannerQueue.Clear(); pipQueue.Clear(); pipFull = ""; pipShown = 0; pipRoot.SetActive(false); bannerT = 0; debugStorm = -1f;
-        campBusy = false; tipLow = tipEmpty = tipSand = false; driveTarget = null; drivenToday = 0; cardMod = null; cardRoot.SetActive(false);
+        campBusy = false; tipLow = tipEmpty = tipSand = heatTold = false; driveTarget = null; drivenToday = 0; cardMod = null; cardRoot.SetActive(false);
         qOrder.Clear(); var rnd = new System.Random(seed); for (int i = 0; i < Journey.Questions.Count; i++) qOrder.Add(i);
         for (int i = qOrder.Count - 1; i > 0; i--) { int k = rnd.Next(i + 1); int tmp = qOrder[i]; qOrder[i] = qOrder[k]; qOrder[k] = tmp; }
         qIndex = 0;
@@ -320,7 +320,7 @@ public partial class PioneerGame
         if (play)
         {
             if (sand && !tipSand && Mathf.Abs(roverSpeed) > 1f) { tipSand = true; PipSay("Soft sand! The wheels sink, so the motor uses twice the power. Going around costs distance, going through costs battery.", 1); }
-            if (js.battery < 18 && !tipLow) { tipLow = true; PipSay("Battery under 18%. When it is empty, press MAKE CAMP: the solar panel recharges it while the crew sleeps.", 1); }
+            if (js.battery < 18 && !tipLow) { tipLow = true; PipSay("Battery under 18%. Make camp before it drops under " + Fmt(Journey.HeatCost) + "%: Mars nights fall to about -70 C, and the cabin heater needs that much. The solar panel recharges the rest in the morning.", 1); }
             if (empty && !tipEmpty) { tipEmpty = true; PipSay("Battery empty. Press MAKE CAMP. A night costs one sol of oxygen, water and food.", 2); Sfx("down"); }
             if (Flat(roverPos, Ground(OutpostPos)) < 17f) StartCoroutine(Arrive());
         }
@@ -329,7 +329,7 @@ public partial class PioneerGame
 
     void AutoDrive()
     {   // scripted driver for the automatic screenshots: fetch near pods, avoid sand, camp when empty
-        if (js.battery <= 0.5 && !campBusy) { StartCoroutine(Camp()); return; }
+        if (js.battery <= Journey.HeatCost + 0.5 && !campBusy) { StartCoroutine(Camp()); return; }   // keep the heater's share
         Vector3 goal = Ground(OutpostPos);
         if (js.pods < 4) foreach (var p in pods) if (!p.taken && p.pos.z > roverPos.z - 5f && p.pos.z < roverPos.z + 70f) { goal = p.pos; break; }
         Vector3 aim = goal;
@@ -353,7 +353,7 @@ public partial class PioneerGame
         SetGauge("health", "Health", js.health, 100, "", null);
         SetGauge("dose", "Driven", js.traveledKm, Journey.TotalKm, "km", null); gauges["dose"].low = false; gauges["dose"].fill.color = new Color(0.35f, 0.8f, 1f);
         bool sand = InSand(roverPos);
-        infoText.text = "Battery range: " + Fmt(js.battery / 100.0 * Journey.KmPerCharge / (sand ? Journey.SandFactor : 1)) + " km" + (sand ? "  (SOFT SAND: power use x2)" : "") +
+        infoText.text = "Battery range: " + Fmt(Math.Max(0, js.battery - Journey.HeatCost) / 100.0 * Journey.KmPerCharge / (sand ? Journey.SandFactor : 1)) + " km before the " + Fmt(Journey.HeatCost) + "% night reserve" + (sand ? "  (SOFT SAND: power use x2)" : "") +
             "\nChallenges solved: " + js.right + " of " + js.asked + ".  Pods opened: " + js.pods + ".";
         infoText.color = sand ? new Color(1f, 0.8f, 0.5f) : Color.white;
         endBtn.interactable = mode == Mode.Play && !campBusy;
@@ -370,8 +370,10 @@ public partial class PioneerGame
         float T = shots ? 1.3f : 3.8f, t = 0, t0 = dayT;
         while (t < T) { t += Time.deltaTime; float k = Mathf.Clamp01(t / T), e = k * k * (3f - 2f * k); dayT = Mathf.Lerp(t0, 1.30f, e); yield return null; }
         dayT = 0.30f; drivenToday = 0; tipLow = tipEmpty = false;
-        double hBefore = js.health;
+        double hBefore = js.health; int coldBefore = js.cold;
         Journey.Camp(js);
+        if (js.cold > coldBefore) { BannerQ("COLD NIGHT", "The battery was too low for the heater. The crew lost " + Fmt(Journey.ColdHealth) + " health.", C(0.6f, 0.8f, 1f)); Sfx("warn"); }
+        else if (!heatTold) { heatTold = true; PipSay("The heater used " + Fmt(Journey.HeatCost) + "% of the battery tonight. NASA's Curiosity and Perseverance rovers stay warm with heat from their nuclear power source, called an MMRTG.", 0); }
         solPop = 0.7f; RefreshJourneyHud();
         if (js.health < hBefore) { BannerQ("SUPPLIES RAN OUT", "The crew lost " + Fmt(hBefore - js.health) + " health last night", C(1f, 0.4f, 0.35f)); Flash(C(1f, 0.1f, 0.1f, 0.4f), 0.9f); Sfx("alarm"); }
         else if (storm) { BannerQ("DUST STORM NIGHT", "The panel recharged only " + Fmt(Journey.StormRecharge) + "%", C(1f, 0.68f, 0.35f)); Sfx("warn"); }

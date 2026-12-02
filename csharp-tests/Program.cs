@@ -44,13 +44,15 @@ static class Program
         Check(label, wins == 0, wins + " of " + games + " games completed");
     }
 
-    static JourneyState RunJourney(double detour, double sandShare, string[] pods)
+    static JourneyState RunJourney(double detour, double sandShare, string[] pods, bool keepReserve = true)
     {
         var j = new JourneyState(); int pi = 0, guard = 0;
         while (!j.arrived && !j.failed && guard++ < 14)
         {
-            double want = 30;                                  // drive until the battery is empty
+            double want = 30, saved = keepReserve ? Math.Min(j.battery, Journey.HeatCost) : 0;   // keep the heater's share for the night
+            j.battery -= saved;
             double d = Journey.Drive(j, want * sandShare, true) + Journey.Drive(j, want, false);
+            j.battery += saved;
             j.traveledKm += d * (1 - detour);
             if (pi < pods.Length) Journey.ApplyPod(j, pods[pi++], true);
             if (j.traveledKm >= Journey.TotalKm) { j.arrived = true; break; }
@@ -121,11 +123,13 @@ static class Program
         Console.WriteLine(); Console.WriteLine("Hard mode (Crash Landing)");
         var careful = RunJourney(0.0, 0.0, new string[0]);
         var good = RunJourney(0.12, 0.05, new[] { "oxygen", "water", "crates", "battery", "crates" });
-        var careless = RunJourney(0.25, 0.35, new string[0]);
+        var careless = RunJourney(0.25, 0.35, new string[0], false);
         foreach (var kv in new[] { ("careful", careful), ("good", good), ("careless", careless) })
             Console.WriteLine("  journey " + kv.Item1 + ": arrived=" + kv.Item2.arrived + " sols=" + kv.Item2.sol + " o2=" + kv.Item2.o2.ToString("0.0") + " water=" + kv.Item2.water.ToString("0.0") + " food=" + kv.Item2.food.ToString("0.0") + " health=" + kv.Item2.health + " crates=" + kv.Item2.crates);
         Check("Journey: a straight, careful drive arrives with full health", careful.arrived && careful.health >= 100, "sol " + careful.sol);
         Check("Journey: collecting pods arrives with more crates", good.arrived && good.crates > careful.crates, good.crates + " crates");
+        var noReserve = RunJourney(0.0, 0.0, new string[0], false);
+        Check("Journey: driving the battery empty means cold nights", noReserve.cold > 0 && careful.cold == 0, noReserve.cold + " cold nights vs " + careful.cold);
         Check("Journey: a careless drive costs health", careless.failed || careless.health < 100, "health " + careless.health + (careless.failed ? " (evacuated)" : ""));
         double wCareful = BaseWinRate(careful), wGood = BaseWinRate(good);
         Check("Hard base after a careful journey: winnable (at least 20%)", wCareful >= 0.20, (100 * wCareful).ToString("0.0") + "% completed");

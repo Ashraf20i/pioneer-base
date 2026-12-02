@@ -11,7 +11,7 @@ namespace PioneerBase
     public class JourneyState
     {
         public double o2 = 16, water = 55, food = 40, health = 100, battery = 100, traveledKm = 0;
-        public int sol = 1, crates = 9, pods = 0, right = 0, asked = 0;
+        public int sol = 1, crates = 9, pods = 0, right = 0, asked = 0, cold = 0;
         public bool arrived, failed; public string failReason;
         public List<string> log = new List<string>();
     }
@@ -24,10 +24,12 @@ namespace PioneerBase
     public static class Journey
     {
         public const double TotalKm = 40;           // crash site to outpost (Simplified)
-        public const double KmPerCharge = 10.5;     // distance on a full battery, firm ground (Simplified)
+        public const double KmPerCharge = 11.5;     // distance on a full battery, firm ground (Simplified)
         public const double SandFactor = 2;         // soft sand doubles the power use (Simplified)
         public const double StormRecharge = 35;     // % recharged on a dust-storm night (Simplified)
         public const int StormSol = 3;              // the dust storm arrives on this sol (Simplified)
+        public const double HeatCost = 10;          // % of battery the heater needs for one Mars night (Simplified)
+        public const double ColdHealth = 6;         // health lost by a night without heating (Simplified)
         public const double CrewWaterNoRecycler = 12; // L/day: the rover has no water recycler (Derived: 4 x 3 L)
 
         public static double O2PerSol { get { return 4 * V("o2_person"); } }
@@ -46,7 +48,8 @@ namespace PioneerBase
         }
 
         // One night in the rover: the crew uses a day of supplies and the panels recharge the battery.
-        public static void Camp(JourneyState j, double bonusPct = 0)
+        // Mars nights are very cold. The heater needs HeatCost % of battery left at camp, or the crew loses some health.
+        public static void Camp(JourneyState j, double bonusPct = 0, bool heat = true)
         {
             if (j.arrived || j.failed) return;
             bool storm = j.sol == StormSol;
@@ -54,6 +57,9 @@ namespace PioneerBase
             if (j.o2 >= O2PerSol) j.o2 -= O2PerSol; else { j.o2 = 0; lost += -V("pen_o2"); j.log.Add("Sol " + j.sol + ": the oxygen ran out."); }
             if (j.water >= CrewWaterNoRecycler) j.water -= CrewWaterNoRecycler; else { j.water = 0; lost += -V("pen_water"); j.log.Add("Sol " + j.sol + ": the water ran out."); }
             if (j.food >= FoodPerSol) j.food -= FoodPerSol; else { j.food = 0; lost += -V("pen_food"); j.log.Add("Sol " + j.sol + ": the food ran out."); }
+            // the heater runs on what is LEFT in the battery at night; the panels recharge in the morning
+            if (heat && j.battery >= HeatCost) j.battery -= HeatCost;
+            else { lost += ColdHealth; j.cold++; j.log.Add("Sol " + j.sol + ": a cold night, the battery was too low for the heater."); }
             j.health = Math.Max(0, j.health - lost);
             j.battery = Math.Min(100, j.battery + (storm ? StormRecharge : 100) + bonusPct);
             if (storm) j.log.Add("Sol " + j.sol + ": a dust storm cut the recharge to " + StormRecharge + "%.");

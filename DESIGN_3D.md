@@ -85,7 +85,7 @@ Le moteur (`Assets/Scripts/Core`) ne change pas. Les tests d'équilibrage (`csha
 Le mode Normal ne change pas. Le mode Difficile ajoute un voyage avant la base (Mars seulement).
 
 - **Départ** : le vaisseau s'écrase à 40 km de l'avant-poste. Oxygène pour moins de 5 sols, pas de recycleur d'eau dans le rover.
-- **Conduite** : le joueur conduit le rover dans un canyon vers une balise verte. Une batterie pleine fait 10,5 km ; le sable mou double la consommation.
+- **Conduite** : le joueur conduit le rover dans un canyon vers une balise verte. Une batterie pleine fait 11,5 km, mais il faut garder 10 % pour le chauffage de nuit ; le sable mou double la consommation.
 - **Camp** : quand la batterie est vide, on campe. La nuit recharge la batterie et coûte un sol d'oxygène, d'eau et de nourriture. Tempête de poussière au sol 3 : recharge de 35 % seulement.
 - **Capsules** : sept capsules de ravitaillement sont tombées le long du canyon (oxygène, eau, batterie, caisses, nourriture). Chacune est un détour.
 - **Défis techniques** : douze questions de chimie et de physique à trois choix (électrolyse, combustion de l'hydrogène, énergie = puissance x temps, distance / vitesse, loi en carré inverse, radiation, blindage, recyclage). Une bonne réponse ouvre la capsule en entier ou donne +15 % de batterie le matin ; une mauvaise donne la moitié, avec l'explication.
