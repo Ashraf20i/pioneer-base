@@ -42,3 +42,11 @@ All changes below are in the Unity 3D version only.
   knock a rocket over; the real problem is dust on the panels. No film is named.
 - Settings (title menu and pause menu): Calm mode (no camera shake, soft flashes), Large text,
   Sound on/off. Saved on the device. Every alarm sound already comes with an on-screen banner.
+
+## Verification (2 Dec 2026)
+- C# engine tests: all pass (balance, crops, soil, fuel mix, 1,200 math questions, hard mode).
+- Web tests (npm test): all pass; the web version is untouched.
+- Unity automatic run (-pbshots): Mars success 3 stars, Moon success 2 stars, naive player
+  evacuated as designed, Hard-mode journey arrived with 10/10 challenges solved. 55 screenshots, 0 errors.
+- WebGL build: succeeded (Builds/WebGL, not published). play3d/ on main is unchanged.
+- Known minor point: in a very narrow 4:3 window, the 5th title button touches the footer text.
