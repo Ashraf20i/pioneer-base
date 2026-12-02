@@ -31,6 +31,7 @@ public partial class PioneerGame : MonoBehaviour
     {
         Application.targetFrameRate = 60;
         LoadFonts();
+        try { calmMode = PlayerPrefs.GetInt("pb_calm", 0) == 1; largeText = PlayerPrefs.GetInt("pb_large", 0) == 1; soundOn = PlayerPrefs.GetInt("pb_sound", 1) == 1; } catch (Exception) { }
         try { shots = Environment.GetCommandLineArgs().Any(a => a == "-pbshots"); } catch (Exception) { shots = false; }
         cam = Camera.main;
         if (cam == null) { var cg = new GameObject("Main Camera"); cg.tag = "MainCamera"; cam = cg.AddComponent<Camera>(); }
@@ -128,7 +129,7 @@ public partial class PioneerGame : MonoBehaviour
     // ------------------------------------------------------------------ flow
     void ShowTitle()
     {
-        mode = Mode.Title;
+        mode = Mode.Title; ApplySettings();
         ShowModal("Pioneer Base",
             "Four astronauts. Thirty days. One outpost.\n\nWalk around the base (WASD or ZQSD, or click the ground). Click a module to use it. " +
             "Drag to look around, scroll to zoom. Spend your 14 crates at the Supply Depot, plan each day, then press END SOL.\n\n" +
@@ -137,6 +138,7 @@ public partial class PioneerGame : MonoBehaviour
                 new Btn { label = "MARS  ·  dust storms", act = () => StartGame("mars"), primary = true },
                 new Btn { label = "MOON  ·  15-day night", act = () => StartGame("moon"), primary = true },
                 new Btn { label = "HARD  ·  Crash Landing", act = () => StartHard() },
+                new Btn { label = "SETTINGS", close = false, act = () => ShowSettings(ShowTitle) },
                 new Btn { label = "DATA SOURCES", close = false, act = () => ShowSources() } }, 17,
             "JUNIOR ASTRONAUT MISSION TRAINER  ·  SELECT A SITE", false, GameData.SourcesNote.ToUpper(), UiAccent);
         modalFooter.color = UiMuted;
@@ -148,7 +150,7 @@ public partial class PioneerGame : MonoBehaviour
         site = s; seed = (int)(DateTime.Now.Ticks % 100000) + 1;
         st = preset ?? Sim.NewGame(site, seed); plan = Sim.DefaultPlan(st); pv = null;
         ClearFx(); bannerQueue.Clear(); pipQueue.Clear(); pipFull = ""; pipShown = 0; pipRoot.SetActive(false); bannerT = 0;
-        dayT = 0.34f; moonDayF = 1f; camYaw = 0f; camPitch = 20f; camDist = 13f; tipBuild = false; tipWarned = false; cardMod = null; cardRoot.SetActive(false);
+        mythSaid = false; dayT = 0.34f; moonDayF = 1f; camYaw = 0f; camPitch = 20f; camDist = 13f; tipBuild = false; tipWarned = false; cardMod = null; cardRoot.SetActive(false);
         BuildSite(site); Refresh();
         modalRoot.SetActive(false);
         StartCoroutine(Intro());
@@ -269,6 +271,11 @@ public partial class PioneerGame : MonoBehaviour
         else if (pv.runoutFood.HasValue && pv.runoutFood.Value <= 4) PipSay("Food runs out in " + pv.runoutFood.Value + " " + dayWord + "s at this rate.", 1);
         else if (st.faults.Count > 0) PipSay("The " + SysName(st.faults[0].type) + " is broken. Repair it at the Supply Depot for 1 crate, or use three Maintenance days.", 1);
         else { var f = site == "mars" ? MarsFacts : MoonFacts; PipSay(f[(st.day + seed) % f.Length], 0); }
+        if (site == "mars" && !mythSaid && Sim.EnvFor(st, st.day).dustStorm)
+        {   // the famous movie myth, told kindly
+            mythSaid = true;
+            PipSay("Myth or reality? Many movies show a Mars storm knocking a rocket over. The real Mars air is less than 1% as thick as Earth's, so even fast wind only pushes gently. The real problem is dust on the panels.", 0);
+        }
     }
 
     IEnumerator Ending()
@@ -280,7 +287,8 @@ public partial class PioneerGame : MonoBehaviour
         {
             Vector3 land = Ground(new Vector3(15f, 0, -36f)); reliefShip.SetActive(true);
             cinePos = new Vector3(-6f, 5f, -52f); cineLook = land + Vector3.up * 14f;
-            BannerQ("MISSION COMPLETE", "The relief crew has arrived.  " + st.ending.stars + " of 3 stars", C(0.55f, 1f, 0.72f)); Sfx("win"); rocketOn = true;
+            BannerQ("MISSION COMPLETE", "The relief crew has arrived.  " + st.ending.stars + " of 3 stars", C(0.55f, 1f, 0.72f));
+            BannerQ("THE WAY HOME", site == "mars" ? "Earth and Mars line up for the trip about every 26 months. NASA plans launches around these windows." : "From the Moon, Earth is only about 3 days away.", C(0.7f, 0.92f, 1f)); Sfx("win"); rocketOn = true;
             while (t < T)
             {
                 t += Time.deltaTime; float k = Mathf.Clamp01(t / T), e = 1f - (1f - k) * (1f - k);
@@ -315,6 +323,27 @@ public partial class PioneerGame : MonoBehaviour
 
     // ------------------------------------------------------------------ pause menu
     bool paused;
+    // ------------------------------------------------------------------ settings (accessibility)
+    bool calmMode, largeText, soundOn = true, mythSaid;
+    void ApplySettings()
+    {
+        var cs = canvas != null ? canvas.GetComponent<CanvasScaler>() : null;
+        if (cs != null) cs.referenceResolution = largeText ? new Vector2(1100, 620) : new Vector2(1280, 720);
+        if (!video) masterVol = soundOn ? 1f : 0f;
+        try { PlayerPrefs.SetInt("pb_calm", calmMode ? 1 : 0); PlayerPrefs.SetInt("pb_large", largeText ? 1 : 0); PlayerPrefs.SetInt("pb_sound", soundOn ? 1 : 0); PlayerPrefs.Save(); } catch (Exception) { }
+    }
+    void ShowSettings(Action back)
+    {
+        Func<bool, string> on = b => b ? "ON" : "OFF";
+        ShowModal("Settings", "Calm mode removes camera shaking and softens screen flashes.\nLarge text makes every panel bigger.\nEvery alarm sound also shows a banner on screen, so the game can be played without sound.",
+            new List<Btn> {
+                new Btn { label = "Calm mode: " + on(calmMode), close = false, act = () => { calmMode = !calmMode; ApplySettings(); ShowSettings(back); } },
+                new Btn { label = "Large text: " + on(largeText), close = false, act = () => { largeText = !largeText; ApplySettings(); ShowSettings(back); } },
+                new Btn { label = "Sound: " + on(soundOn), close = false, act = () => { soundOn = !soundOn; ApplySettings(); ShowSettings(back); } },
+                new Btn { label = "BACK", close = false, primary = true, act = back } }, 17,
+            "ACCESSIBILITY", true, "SAVED ON THIS DEVICE", UiAccent);
+    }
+
     void ShowPauseMenu()
     {
         if (mode != Mode.Play && !paused) return;
@@ -327,6 +356,7 @@ public partial class PioneerGame : MonoBehaviour
                 new Btn { label = "RESUME", act = () => ResumeGame(), primary = true },
                 new Btn { label = "RESTART MISSION", act = () => { Unpause(); if (journey || hardMode) StartHard(); else StartGame(site); } },
                 new Btn { label = "MAIN MENU", act = () => { Unpause(); journey = false; hardMode = false; SetJourneyHud(false); ShowTitle(); } },
+                new Btn { label = "SETTINGS", close = false, act = () => ShowSettings(() => { paused = false; ShowPauseMenu(); }) },
                 new Btn { label = "DATA SOURCES", close = false, act = () => ShowSources() } }, 17,
             "PAUSE  ·  ESC TO RESUME", false, null, UiAccent);
     }

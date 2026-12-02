@@ -297,7 +297,7 @@ public partial class PioneerGame
     }
     static readonly Color[] MoodCol = { new Color(0.35f, 0.82f, 1f), new Color(1f, 0.72f, 0.28f), new Color(1f, 0.38f, 0.36f), new Color(0.24f, 0.86f, 0.59f) };
     void BannerQ(string title, string sub, Color col) { bannerQueue.Enqueue(new BannerItem { title = title, sub = sub, col = col }); }
-    void Flash(Color col, float dur = 0.6f) { flashCol = col; flashT = dur; flashDur = dur; }
+    void Flash(Color col, float dur = 0.6f) { if (calmMode) col.a *= 0.25f; flashCol = col; flashT = dur; flashDur = dur; }
     void Letterbox(bool on) { letterTarget = on ? 1f : 0f; }
 
     void TickUI(float dt)

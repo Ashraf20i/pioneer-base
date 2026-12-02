@@ -207,5 +207,5 @@ public partial class PioneerGame
     {
         Vector3 look = player.pos + Vector3.up * 1.5f; camLook = look; camPos = look + Quaternion.Euler(camPitch, camYaw, 0) * new Vector3(0, 0, -camDist);
     }
-    void Shake(float a) { shakeAmt = Mathf.Max(shakeAmt, a); }
+    void Shake(float a) { if (calmMode) return; shakeAmt = Mathf.Max(shakeAmt, a); }
 }

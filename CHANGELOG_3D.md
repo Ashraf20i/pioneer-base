@@ -34,3 +34,11 @@ All changes below are in the Unity 3D version only.
 - Balanced mix: accident risk 5%. Unbalanced: 20% (as before). The water is made either way.
 - The answer screen adds a NASA fact: MOXIE on Perseverance made oxygen from Martian air (2021-2023).
 - Test: over 400 games, a balanced mix breaks a module 18 times vs 80 unbalanced.
+
+## 5. Finishing touches
+- The way home: after a Mars success, a banner explains that Earth and Mars line up about every
+  26 months (launch windows). On the Moon: Earth is about 3 days away.
+- Myth or reality: on the first Mars dust-storm day, PIP explains kindly that thin Mars air cannot
+  knock a rocket over; the real problem is dust on the panels. No film is named.
+- Settings (title menu and pause menu): Calm mode (no camera shake, soft flashes), Large text,
+  Sound on/off. Saved on the device. Every alarm sound already comes with an on-screen banner.
