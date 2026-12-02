@@ -34,7 +34,7 @@ namespace PioneerBase
             new DataRow("sun_earth","Real values","Sunlight at Earth's distance",1361,"W/m2","Real"),
             new DataRow("mars_au","Real values","Mars distance from the Sun",1.524,"AU","Real"),
             new DataRow("lunar_night","Real values","Length of the lunar night",15,"turns (days)","Real"),
-            new DataRow("dose_mars","Real values","Radiation on the Mars surface",0.67,"mSv/day","Real"),
+            new DataRow("dose_mars","Real values","Radiation on the Mars surface",0.64,"mSv/day","Real"),
             new DataRow("dose_moon","Radiation","Radiation on the Moon surface",1.37,"mSv/day","Simplified"),
             new DataRow("o2_person","Real values","Oxygen one astronaut breathes",0.84,"kg/day","Real"),
             new DataRow("food_person","Real values","Food one astronaut needs",1.8,"kg/day","Real"),

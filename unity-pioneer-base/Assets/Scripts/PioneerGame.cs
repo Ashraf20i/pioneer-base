@@ -223,7 +223,7 @@ public partial class PioneerGame : MonoBehaviour
     static readonly string[] MarsFacts = {
         "One astronaut breathes 0.84 kg of oxygen a day. Four need 3.36 kg. (Real value)",
         "The space station recovers about 98% of its water. This outpost recycles 90%.",
-        "Radiation on the Mars surface is about 0.67 mSv a day. The Curiosity rover measured it.",
+        "Radiation on the Mars surface is about 0.64 mSv a day. The Curiosity rover measured it.",
         "Fun fact: sunsets on Mars look blue. Watch the Sun when you end the sol.",
         "NASA's MOXIE test made oxygen from Martian air. Our oxygen plant uses the same idea.",
         "A radio message to Earth takes 3 to 22 minutes from Mars. In an emergency, you decide alone." };

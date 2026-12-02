@@ -9,7 +9,7 @@ Objectif : passer d'une vue 2D à une base 3D explorable, dans l'esprit d'Occupy
 | Vraies contraintes d'une mission | Oxygène, eau, nourriture, énergie, radiation, santé de 4 astronautes pendant 30 jours |
 | Vraies données | Chaque constante porte un tag Real / Derived / Simplified (`GameData.cs`, identique à `js/data.js`) |
 | Apprendre par les conséquences | Débrief avec chaîne de causes datée, compromis, et un conseil |
-| Deux environnements | Lune (nuit de 15 jours, pas d'air, 1,37 mSv/jour) et Mars (poussière, 43 % du soleil, 0,67 mSv/jour) |
+| Deux environnements | Lune (nuit de 15 jours, pas d'air, 1,37 mSv/jour) et Mars (poussière, 43 % du soleil, 0,64 mSv/jour) |
 | Compromis | 14 caisses, pas de ravitaillement : réacteur ou serres ou boucliers |
 | Esprit critique | 6 cartes Myth or Reality avec source |
 | Sécurité du public jeune | Jamais de « mort » : seulement « medical evacuation » ou « emergency evacuation » |
