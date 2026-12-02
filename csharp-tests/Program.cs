@@ -174,6 +174,20 @@ static class Program
         int dSafe = damages(true), dRaw = damages(false);
         Check("Fuel to water: a balanced mix breaks modules less often", dSafe < dRaw && dSafe <= 40, dSafe + " vs " + dRaw + " of 400");
 
+        // ---------------- Habitat leak: even the worst choice stays recoverable for a good player
+        foreach (var site in new[] { "moon", "mars" })
+        {
+            int done = 0, days = 0;
+            for (int seed = 1; seed <= 200; seed++)
+            {
+                var st = Sim.NewGame(site, seed); var bot = Players.Expert();
+                while (!st.over) { if (st.day == Leak.Day(st)) { st.o2 = Math.Max(0, st.o2 - Leak.O2Lost[2]); days++; } Sim.RunDay(st, bot(st)); }
+                if (st.ending.type == "success") done++;
+            }
+            Check("Leak (" + site + "): happens once and a good player still completes (at least 95%)", days == 200 && done >= 190, done + " of 200 completed");
+        }
+        Check("Leak: the epoxy patch loses the least oxygen", Leak.O2Lost.Min() == Leak.O2Lost[Leak.Best] && Leak.Options.Length == 3, string.Join("/", Leak.O2Lost));
+
         // ---------------- "Do the math!" questions built from live base numbers
         Console.WriteLine(); Console.WriteLine("Do the math (MathCheck)");
         int mAsked = 0, mBad = 0; var posCount = new int[3]; var topics = new HashSet<string>(); string firstBad = null;

@@ -59,3 +59,22 @@ All changes below are in the Unity 3D version only.
   MMRTG nuclear power source.
 - Range on a full battery raised from 10.5 to 11.5 km so a careful driver keeps the same journey
   length (5 sols). Tests: same balance as before; driving empty gives 4 cold nights, careful gives 0.
+
+## 7. Call Mission Control (radio delay)
+- New button in the daily plan: "Call Mission Control". The advice is built from the base's own
+  forecast (what runs out first, the next storm, a broken module, the coming Moon night).
+- Moon: the answer comes back at once (1.3 s each way, Derived).
+- Mars: the report goes through a relay orbiter (like MRO, Odyssey or MAVEN). The signal takes
+  4 to 22 minutes each way, so the answer arrives the next morning, and it describes yesterday's base.
+
+## 8. Habitat air leak (once per mission, days 8 to 11)
+- A tiny meteoroid makes a small hole (thin Mars air and the airless Moon cannot stop it).
+  The crew chooses: epoxy sealant under a patch (1 kg O2 lost), tape only (3 kg) or wait (6 kg).
+- Inspired by the real 2018 space station leak, sealed with epoxy sealant and a patch (NASA).
+- Test: even the worst choice keeps a good player at 200/200 completed missions on both sites.
+
+## Verification after items 6 to 8
+- C# tests: all pass. Unity automatic run: Mars 3 stars, Moon 3 stars, Hard journey arrived
+  (10/10 challenges), naive player evacuated as designed. 61 screenshots, 0 errors.
+- The scripted Hard-mode base run ended in an evacuation on day 29, as in the earlier run
+  (the tests give that base about a 55% win rate after a careful journey).

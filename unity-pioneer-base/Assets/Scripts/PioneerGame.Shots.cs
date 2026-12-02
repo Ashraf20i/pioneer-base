@@ -45,6 +45,8 @@ public partial class PioneerGame
             Interact("hab"); yield return Frames(4); Snap(tag + "_05_plan"); DismissModal();
             Interact("greenhouse"); yield return Frames(4); Snap(tag + "_05b_garden"); DismissModal();
             Interact("lander"); yield return Frames(4); Snap(tag + "_05c_mix"); MixAnswer(4, 2); yield return Frames(4); Snap(tag + "_05d_mix_answer"); DismissModal();
+            Refresh(); CallMissionControl(); yield return Frames(4); Snap(tag + "_05e_comms"); DismissModal();
+            leakDemo = true; double o2Keep = st.o2; AskLeak(); yield return Frames(6); Snap(tag + "_05f_leak"); LeakAnswer(Leak.Best); yield return Frames(6); Snap(tag + "_05g_leak_answer"); DismissModal(); st.o2 = o2Keep; leakDemo = false; Refresh();
             plan.emergency = false; plan.safeMix = false; mathShot = false;
             camYaw = 0; camPitch = 20; camDist = 13; player.pos = Ground(new Vector3(0, 0, -11)); SnapCamera();
         }

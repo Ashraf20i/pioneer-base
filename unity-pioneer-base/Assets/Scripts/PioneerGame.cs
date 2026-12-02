@@ -150,7 +150,7 @@ public partial class PioneerGame : MonoBehaviour
         site = s; seed = (int)(DateTime.Now.Ticks % 100000) + 1;
         st = preset ?? Sim.NewGame(site, seed); plan = Sim.DefaultPlan(st); pv = null;
         ClearFx(); bannerQueue.Clear(); pipQueue.Clear(); pipFull = ""; pipShown = 0; pipRoot.SetActive(false); bannerT = 0;
-        mythSaid = false; dayT = 0.34f; moonDayF = 1f; camYaw = 0f; camPitch = 20f; camDist = 13f; tipBuild = false; tipWarned = false; cardMod = null; cardRoot.SetActive(false);
+        mythSaid = false; callDay = -1; dayT = 0.34f; moonDayF = 1f; camYaw = 0f; camPitch = 20f; camDist = 13f; tipBuild = false; tipWarned = false; cardMod = null; cardRoot.SetActive(false);
         BuildSite(site); Refresh();
         modalRoot.SetActive(false);
         StartCoroutine(Intro());
@@ -206,7 +206,57 @@ public partial class PioneerGame : MonoBehaviour
         MorningBrief();
         var card = GameData.Cards.FirstOrDefault(c => c.afterDay == rec.day);
         if (card != null) ShowCard(card);
-        else if (MathCheck.AskToday(st) && !video) AskMath();
+        if (st.day == Leak.Day(st) && !video) AskLeak();
+        else if (card == null && MathCheck.AskToday(st) && !video) AskMath();
+    }
+
+    // ------------------------------------------------------------------ habitat air leak (once per mission)
+    void AskLeak()
+    {
+        Sfx("warn"); Flash(C(1f, 0.6f, 0.2f, 0.3f), 0.7f);
+        var list = new List<Btn>();
+        for (int i = 0; i < Leak.Options.Length; i++) { int k = i; list.Add(new Btn { label = Leak.Options[i], close = false, act = () => LeakAnswer(k) }); }
+        string cause = site == "mars" ? "A tiny meteoroid fell through the thin Mars air and hit the habitat." : "A micrometeoroid, a grain of space rock faster than a bullet, hit the habitat.";
+        ShowModal("Air leak!", cause + " The pressure gauge is dropping slowly: there is a tiny hole in the wall.\n\n" + (site == "mars" ? "Mars air is less than 1% as thick as Earth's." : "The Moon has no air at all.") + " How do you seal it?",
+            list, 19, "HABITAT ALARM  ·  PRESSURE DROPPING", true, "INSPIRED BY THE 2018 SPACE STATION LEAK (NASA)", UiAmber);
+        if (shots && !leakDemo) { LeakAnswer(Leak.Best); DismissModal(); }   // automatic run: answer at once
+    }
+    bool leakDemo;
+    void LeakAnswer(int k)
+    {
+        double lost = Math.Min(st.o2, Leak.O2Lost[k]); st.o2 -= lost;
+        bool best = k == Leak.Best;
+        if (best) { Sfx("good"); Flash(C(0.3f, 1f, 0.5f, 0.3f), 0.6f); } else Sfx("off");
+        ShowModal(best ? "Leak sealed" : "Leak sealed, at a cost", Leak.Why(k) + "\n\nOxygen lost: " + Fmt(lost) + " kg.",
+            new List<Btn> { new Btn { label = "CONTINUE" } }, 18, (best ? "GOOD CHOICE" : "NOT THE BEST CHOICE") + "  ·  HABITAT", false, "OXYGEN NOW  ·  " + Fmt(st.o2) + " KG", best ? UiGood : UiAmber);
+        Refresh();
+    }
+
+    // ------------------------------------------------------------------ Mission Control: the radio delay
+    int callDay = -1; string callReply;   // a Mars message waits for the relay orbiter and the long trip to Earth
+    int RadioMinutes() => 4 + (seed + st.day) % 19;   // 4 to 22 minutes one way (Derived range, NASA)
+    string McAdvice()
+    {
+        if (pv.runoutO2.HasValue && pv.runoutO2.Value <= 5) return "Oxygen runs out in " + pv.runoutO2.Value + " " + dayWord + "s at today's rate. Keep the oxygen plant on and give it power.";
+        if (pv.runoutWater.HasValue && pv.runoutWater.Value <= 5) return "Water runs out in " + pv.runoutWater.Value + " " + dayWord + "s. An ice drill adds water every " + dayWord + ".";
+        if (pv.runoutFood.HasValue && pv.runoutFood.Value <= 6) return "Food runs out in " + pv.runoutFood.Value + " " + dayWord + "s. Lean rations or a greenhouse would stretch it.";
+        for (int d = st.day + 1; d <= Math.Min(Sim.MAX_DAY, st.day + 3); d++) { var a = Sim.AlertsFor(st, d); if (a.Count > 0) return "Our forecast for " + dayWord + " " + d + ": " + a[0].text; }
+        if (st.faults.Count > 0) return "The " + SysName(st.faults[0].type) + " is broken. Repair it soon.";
+        if (site == "moon" && st.day < 11 && st.mod["reactor"] == 0) return "The 15-day night starts on day 11. Solar arrays will make nothing. Plan your power now.";
+        return "Everything looks good from here. Keep earning science, and keep a reserve.";
+    }
+    void CallMissionControl()
+    {
+        string adv = McAdvice();
+        if (site == "moon")
+        {
+            ShowModal("Mission Control answers", "\"" + adv + "\"\n\nThe Moon is about 384,000 km away. Radio travels at the speed of light, so the reply came back in about " + Fmt(V("comms_moon")) + " seconds each way. Talking to Earth from the Moon feels almost live.",
+                new List<Btn> { new Btn { label = "THANKS" } }, 18, "RADIO  ·  DELAY " + Fmt(V("comms_moon")) + " SECONDS", false, "NASA MOON FACTS  ·  DERIVED VALUE", UiAccent);
+            return;
+        }
+        int m = RadioMinutes(); callDay = st.day; callReply = adv;
+        ShowModal("Message sent", "Your report goes up to a relay orbiter (like NASA's Mars Reconnaissance Orbiter, Odyssey or MAVEN), which passes over the base only a few times a sol. Then it crosses space to Earth.\n\nToday the radio signal needs " + m + " minutes each way. The answer will arrive tomorrow morning, and it will be about today's base, not tomorrow's. On Mars, the crew must decide alone in an emergency.",
+            new List<Btn> { new Btn { label = "OK" } }, 18, "RADIO  ·  DELAY " + m + " MINUTES EACH WAY", false, "MARS: 3 TO 22 MINUTES  ·  NASA  ·  DERIVED VALUE", UiAccent);
     }
 
     // "Do the math!": PIP asks a question built from the live base numbers. Right = small science bonus.
@@ -269,6 +319,11 @@ public partial class PioneerGame : MonoBehaviour
 
     void MorningBrief()
     {
+        if (callDay >= 0 && st.day > callDay)
+        {
+            PipSay("Message from Mission Control, sent after your report on sol " + callDay + ": \"" + callReply + "\"", 1);
+            callDay = -1;
+        }
         var alerts = Sim.AlertsFor(st, st.day);
         if (alerts.Count > 0) { PipSay(alerts[0].text, alerts[0].daysLeft == 0 ? 2 : 1); if (alerts[0].type == "solar" && alerts[0].daysLeft == 0) PipSay("Choose the Shelter activity today. It cuts the storm dose to one tenth.", 2); }
         else if (pv.runoutO2.HasValue && pv.runoutO2.Value <= 3) PipSay("Oxygen runs out in " + pv.runoutO2.Value + " " + dayWord + "s at this rate.", 2);
@@ -509,7 +564,9 @@ public partial class PioneerGame : MonoBehaviour
             "   Shelter: cuts a solar storm dose to one tenth.\n\nToday: " + (pv.shut.Count > 0 ? "NOT ENOUGH POWER (off: " + string.Join(", ", pv.shut.Distinct()) + ")" : "power is fine") + ". Dose today: " + Fmt(pv.doseToday) + " mSv.",
             new List<Btn> { ra("full", "Full rations"), ra("lean", "Lean rations"), ra("half", "Half rations"),
                 ac("science", "Science"), ac("maintenance", "Maintenance"), ac("shelter", "Shelter"),
-                new Btn { label = "END " + DayWord, act = () => StartCoroutine(EndSol()), primary = true }, new Btn { label = "Back to the base" } }, 16,
+                new Btn { label = "END " + DayWord, act = () => StartCoroutine(EndSol()), primary = true },
+                new Btn { label = site == "mars" && callDay == st.day ? "Message on its way" : "Call Mission Control", enabled = !(site == "mars" && callDay == st.day), close = false, act = () => CallMissionControl() },
+                new Btn { label = "Back to the base" } }, 16,
             "HABITAT  ·  DAILY PLAN  ·  " + DayWord + " " + st.day);
     }
 
