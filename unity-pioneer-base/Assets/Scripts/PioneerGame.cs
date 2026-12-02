@@ -217,9 +217,14 @@ public partial class PioneerGame : MonoBehaviour
         for (int i = 0; i < q.options.Length; i++) { int k = i; list.Add(new Btn { label = q.options[i], close = false, act = () => AnswerMath(q, k) }); }
         ShowModal("PIP asks: do the math!", q.text, list, 21, q.topic, true, "REWARD  ·  +" + Fmt(MathCheck.Bonus) + " SCIENCE POINTS  ·  NO PENALTY IF WRONG", UiAmber);
         Sfx("on");
-        if (shots) StartCoroutine(AutoMath(q));
+        if (shots)
+        {   // automatic run: photograph the first question and its answer, then answer silently
+            if (!mathShot) { mathShot = true; Snap(site + "_13_math_question"); AnswerMath(q, q.answer); Snap(site + "_14_math_answer"); }
+            else { st.mathAsked++; st.mathRight++; st.science += MathCheck.Bonus; }
+            DismissModal();
+        }
     }
-    IEnumerator AutoMath(TechQuestion q) { yield return Frames(12); AnswerMath(q, q.answer); yield return Frames(12); DismissModal(); }
+    bool mathShot;
     void AnswerMath(TechQuestion q, int choice)
     {
         bool right = choice == q.answer; st.mathAsked++;
@@ -535,11 +540,10 @@ public partial class PioneerGame : MonoBehaviour
             list.Add(new Btn { label = "Greenhouses running: " + plan.greenhouse + " of " + st.mod["greenhouse"], close = false,
                 act = () => { plan.greenhouse = (plan.greenhouse + 1) % (st.mod["greenhouse"] + 1); Toggle(SysMod("greenhouse"), plan.greenhouse + " RUNNING", plan.greenhouse > 0); ShowGarden(); } });
         list.Add(new Btn { label = "DONE" });
-        string body = "NASA grew lettuce on the space station (Veggie), and radishes and dwarf wheat in the Advanced Plant Habitat. Here, growing times are shorter.\n"
-            + "Fast crops feed you sooner. Big crops give more, but later. Changing crop replants every greenhouse from seed."
-            + (st.soilReady ? "" : "\nMars soil holds perchlorate salts (NASA Phoenix, 2008). They harm plants: rinse the soil once, or every harvest is halved.")
-            + (st.mod["greenhouse"] == 0 ? "\nBuild a greenhouse at the Supply Depot to start growing." : "");
-        ShowModal("Greenhouse", body, list, 17, "CROPS  ·  NOW GROWING: " + CropName(st.crop).ToUpper(), true, "SIMPLIFIED GAME VALUES  ·  NASA VEGGIE, ADVANCED PLANT HABITAT, PHOENIX", UiGood);
+        string body = "NASA grew all three on the space station. Fast crops feed you sooner, big crops give more but later. A new crop starts from seed."
+            + (st.soilReady ? "" : "\nMars soil holds perchlorate salts (NASA Phoenix). Rinse it once, or harvests are halved.")
+            + (st.mod["greenhouse"] == 0 ? "\nBuild a greenhouse at the Supply Depot first." : "");
+        ShowModal("Greenhouse", body, list, 16, "CROPS  ·  NOW GROWING: " + CropName(st.crop).ToUpper(), true, "SIMPLIFIED GAME VALUES  ·  NASA VEGGIE, ADVANCED PLANT HABITAT, PHOENIX", UiGood);
     }
 
     // ------------------------------------------------------------------ fuel to water: balance the reaction

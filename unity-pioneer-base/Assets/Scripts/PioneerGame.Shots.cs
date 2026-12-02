@@ -43,6 +43,9 @@ public partial class PioneerGame
             camYaw = 35; camPitch = 28; camDist = 30; player.pos = Ground(new Vector3(-4, 0, -20)); SnapCamera(); yield return Frames(20); Snap(tag + "_03_wide");
             Interact("depot"); yield return Frames(4); Snap(tag + "_04_depot"); DismissModal();
             Interact("hab"); yield return Frames(4); Snap(tag + "_05_plan"); DismissModal();
+            Interact("greenhouse"); yield return Frames(4); Snap(tag + "_05b_garden"); DismissModal();
+            Interact("lander"); yield return Frames(4); Snap(tag + "_05c_mix"); MixAnswer(4, 2); yield return Frames(4); Snap(tag + "_05d_mix_answer"); DismissModal();
+            plan.emergency = false; plan.safeMix = false; mathShot = false;
             camYaw = 0; camPitch = 20; camDist = 13; player.pos = Ground(new Vector3(0, 0, -11)); SnapCamera();
         }
         bool stormShot = false, nightShot = false, solarShot = false; int guard = 0;
@@ -103,6 +106,7 @@ public partial class PioneerGame
         shotRT = new RenderTexture(1280, 720, 24); cam.targetTexture = shotRT;
         canvas.renderMode = RenderMode.ScreenSpaceCamera; canvas.worldCamera = cam; canvas.planeDistance = 0.35f;
         yield return Frames(60); Snap("00_title");
+        ShowSettings(ShowTitle); yield return Frames(4); Snap("00b_settings"); ShowTitle(); yield return Frames(4);
         yield return HardRun();
         bool hardOnly = false; try { hardOnly = System.Linq.Enumerable.Contains(Environment.GetCommandLineArgs(), "-pbhard"); } catch (Exception) { }
         if (!hardOnly)
