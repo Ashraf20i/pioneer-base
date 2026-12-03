@@ -55,6 +55,11 @@ a { color: var(--cyan); }
 .btn { font: inherit; font-weight: 700; color: var(--text); background: var(--card2); border: 2px solid var(--line); border-radius: 12px; padding: .6rem 1rem; cursor: pointer; min-height: 44px; }
 .btn:hover { border-color: var(--cyan); }
 .btn-small { padding: .35rem .75rem; min-height: 38px; font-size: .9rem; }
+a.btn { display: inline-flex; align-items: center; gap: .4rem; text-decoration: none; }
+.btn-3d { border-color: var(--cyan); }
+.btn-3d-new { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn-3d-new:hover { border-color: #fff; }
+.new-tag { font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; background: var(--accent-ink); color: var(--accent); border-radius: 6px; padding: .05rem .35rem; }
 .btn-primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .btn-primary:hover { border-color: #fff; }
 .btn[disabled] { opacity: .5; cursor: not-allowed; }
